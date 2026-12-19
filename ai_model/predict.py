@@ -1,57 +1,64 @@
 import joblib
+import json
 import re
 from pathlib import Path
 
+# Project directory
 base_dir = Path(__file__).resolve().parent
 
-# Load trained model
+# Load calibrated model
 model = joblib.load(
-    base_dir / "models" / "logistic_model.pkl"
+    base_dir / "models" / "calibrated_model.pkl"
 )
 
-# Load TF-IDF vectorizer
-vectorizer = joblib.load(
-    base_dir / "models" / "tfidf_vectorizer.pkl"
-)
+# Load optimized threshold
+with open(
+    base_dir / "models" / "threshold.json",
+    "r"
+) as file:
+    threshold = json.load(file)["threshold"]
 
-# Clean input text
+
+# Text preprocessing
 def clean_text(text):
     text = text.lower()
     text = re.sub(r"<[^>]+>", " ", text)
     text = re.sub(r"\s+", " ", text)
     return text.strip()
 
-# Prediction function
+
+# Job prediction
 def predict_job(text):
 
     cleaned_text = clean_text(text)
 
     if not cleaned_text:
-        print("Please enter a valid job description.")
-        return
+        return {
+            "error": "Please enter a valid job description."
+        }
 
-    features = vectorizer.transform([cleaned_text])
+    # Get calibrated fraud probability
+    probability = float(
+        model.predict_proba([cleaned_text])[0][1]
+    )
 
-    if features.nnz == 0:
-        print("Insufficient recognized text for prediction.")
-        return
+    score = round(probability * 100, 2)
 
-    prediction = model.predict(features)[0]
-
-    score = model.predict_proba(features)[0][1] * 100
-
-    print("\n===== JOBSHIELD AI =====")
-
-    if prediction == 1:
-        print("Prediction: Potentially Fraudulent Job")
+    # Apply optimized threshold
+    if probability >= threshold:
+        prediction = "Potentially Fraudulent Job"
     else:
-        print("Prediction: Likely Genuine Job")
+        prediction = "Lower Risk Job"
 
-    print(f"ML Fraud Score: {score:.2f}/100")
+    # Return structured result
+    return {
+        "prediction": prediction,
+        "ml_score": score,
+        "threshold": threshold
+    }
 
-    print("========================")
 
-
+# Terminal testing
 if __name__ == "__main__":
 
     while True:
@@ -61,4 +68,16 @@ if __name__ == "__main__":
         if job.strip().lower() == "exit":
             break
 
-        predict_job(job)
+        result = predict_job(job)
+
+        print("\n===== JOBSHIELD AI =====")
+
+        if "error" in result:
+            print(result["error"])
+
+        else:
+            print("Prediction:", result["prediction"])
+            print("ML Fraud Score:", result["ml_score"], "/100")
+            print("Decision Threshold:", result["threshold"])
+
+        print("========================")
