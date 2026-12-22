@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# JobShield AI specific
+.env.*
+!.env.example
+
+# Django uploaded files
+media/
+
+# Local IDE settings
+.idea/
