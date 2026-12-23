@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Environment variables
+.env
+.env.*
+
+# Virtual environment
+ai_model/venv/
+
+# Local datasets
+ai_model/dataset/
